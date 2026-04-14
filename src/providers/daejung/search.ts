@@ -1,10 +1,7 @@
 import type { ChemicalSearchQuery } from "../../types/chemical";
 import type { ProviderSearchResult } from "../../types/provider";
 import { fetchText } from "../../utils/http";
-import {
-  DAEJUNG_SEARCH_ENDPOINT_URL,
-  DAEJUNG_SEARCH_PAGE_URL,
-} from "./constants";
+import { DAEJUNG_SEARCH_ENDPOINT_URL, DAEJUNG_SEARCH_PAGE_URL } from "./constants";
 import { parseDaejungSearchResults } from "./parse";
 
 function buildSearchUrl(query: ChemicalSearchQuery): string {
@@ -29,9 +26,7 @@ function buildEndpointUrl(query: ChemicalSearchQuery): string {
   return `${DAEJUNG_SEARCH_ENDPOINT_URL}?${params.toString()}`;
 }
 
-export async function searchDaejung(
-  query: ChemicalSearchQuery,
-): Promise<ProviderSearchResult> {
+export async function searchDaejung(query: ChemicalSearchQuery): Promise<ProviderSearchResult> {
   const searchUrl = buildSearchUrl(query);
   const html = await fetchText(buildEndpointUrl(query), {
     headers: {

@@ -14,30 +14,18 @@ import {
 import { DAEJUNG_SEARCH_PAGE_URL } from "./constants";
 import type { DaejungParseContext } from "./types";
 
-const RESTRICTED_SALE_TEXT =
-  /\s*\(온라인 판매 금지 품목 - 영업점 문의요망\)\s*/gi;
+const RESTRICTED_SALE_TEXT = /\s*\(온라인 판매 금지 품목 - 영업점 문의요망\)\s*/gi;
 
-function parseDaejungProductUrl(
-  onclickValue: string | undefined,
-): string | undefined {
+function parseDaejungProductUrl(onclickValue: string | undefined): string | undefined {
   const relativePath = extractSingleQuotedValue(onclickValue);
-  return relativePath
-    ? toAbsoluteUrl(relativePath, DAEJUNG_SEARCH_PAGE_URL)
-    : undefined;
+  return relativePath ? toAbsoluteUrl(relativePath, DAEJUNG_SEARCH_PAGE_URL) : undefined;
 }
 
-function sanitizeDaejungProductName(
-  rawName: string | undefined,
-): string | undefined {
-  return rawName
-    ? toOptionalText(rawName.replace(RESTRICTED_SALE_TEXT, ""))
-    : undefined;
+function sanitizeDaejungProductName(rawName: string | undefined): string | undefined {
+  return rawName ? toOptionalText(rawName.replace(RESTRICTED_SALE_TEXT, "")) : undefined;
 }
 
-export function parseDaejungSearchResults(
-  html: string,
-  context: DaejungParseContext,
-): ChemicalResult[] {
+export function parseDaejungSearchResults(html: string, context: DaejungParseContext): ChemicalResult[] {
   const $ = cheerio.load(html);
 
   return $("table.tbl-basic tbody tr")
@@ -59,13 +47,9 @@ export function parseDaejungSearchResults(
 
       const price = parsePriceText(cells.eq(7).text());
       const stock = parseStockState(cells.eq(8).text());
-      const productUrl = parseDaejungProductUrl(
-        productLink.attr("onclick") ?? productLink.attr("onClick"),
-      );
+      const productUrl = parseDaejungProductUrl(productLink.attr("onclick") ?? productLink.attr("onClick"));
       const manufacturer =
-        imageSourceToLabel(makerCell.find("img").attr("src")) ??
-        toOptionalText(makerCell.text()) ??
-        "Daejung";
+        imageSourceToLabel(makerCell.find("img").attr("src")) ?? toOptionalText(makerCell.text()) ?? "Daejung";
       const catalogNumber = toOptionalText(cells.eq(2).text());
       const packSize = toOptionalText(cells.eq(5).text());
 

@@ -14,12 +14,7 @@ export function parseStockState(rawStock: string | undefined): ParsedStock {
   }
 
   const lowered = cleaned.toLowerCase();
-  if (
-    lowered === "x" ||
-    lowered === "no" ||
-    lowered.includes("out of stock") ||
-    lowered.includes("품절")
-  ) {
+  if (lowered === "x" || lowered === "no" || lowered.includes("out of stock") || lowered.includes("품절")) {
     return {
       stockStatus: "out_of_stock",
       stockText: "X",
@@ -56,10 +51,7 @@ export function parseStockState(rawStock: string | undefined): ParsedStock {
   };
 }
 
-export function formatStockLabel(
-  stockStatus: StockStatus,
-  stockText?: string,
-): string | undefined {
+export function formatStockLabel(stockStatus: StockStatus, stockText?: string): string | undefined {
   if (stockText) {
     return stockText;
   }

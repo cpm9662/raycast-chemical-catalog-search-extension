@@ -8,10 +8,7 @@ const DEFAULT_HEADERS: Record<string, string> = {
   "User-Agent": "Raycast Chemical Search/1.0",
 };
 
-export async function fetchText(
-  url: string,
-  options: FetchTextOptions = {},
-): Promise<string> {
+export async function fetchText(url: string, options: FetchTextOptions = {}): Promise<string> {
   const { timeoutMs = 15000, headers, ...requestInit } = options;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -27,9 +24,7 @@ export async function fetchText(
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Request failed with ${response.status} ${response.statusText}`,
-      );
+      throw new Error(`Request failed with ${response.status} ${response.statusText}`);
     }
 
     return await response.text();

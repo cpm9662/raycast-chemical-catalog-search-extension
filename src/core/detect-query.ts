@@ -1,9 +1,5 @@
 import type { ChemicalSearchQuery } from "../types/chemical";
-import {
-  isCasNumber,
-  normalizeCasNumber,
-  normalizeSearchText,
-} from "./normalize";
+import { isCasNumber, normalizeCasNumber, normalizeSearchText } from "./normalize";
 
 export function detectChemicalQuery(rawInput: string): ChemicalSearchQuery {
   const raw = rawInput.trim();

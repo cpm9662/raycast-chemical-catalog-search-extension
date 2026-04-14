@@ -1,8 +1,4 @@
-import type {
-  ChemicalResult,
-  ChemicalSearchQuery,
-  VendorName,
-} from "./chemical";
+import type { ChemicalResult, ChemicalSearchQuery, VendorName } from "./chemical";
 
 export interface ProviderSearchResult {
   vendor: VendorName;

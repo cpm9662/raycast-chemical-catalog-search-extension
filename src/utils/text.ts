@@ -23,9 +23,7 @@ export function compactWhitespace(value: string): string {
     .trim();
 }
 
-export function toOptionalText(
-  value: string | null | undefined,
-): string | undefined {
+export function toOptionalText(value: string | null | undefined): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -34,17 +32,12 @@ export function toOptionalText(
   return cleaned.length > 0 ? cleaned : undefined;
 }
 
-export function extractSingleQuotedValue(
-  value: string | undefined,
-): string | undefined {
+export function extractSingleQuotedValue(value: string | undefined): string | undefined {
   const match = value?.match(/'([^']+)'/);
   return match?.[1];
 }
 
-export function toAbsoluteUrl(
-  relativeOrAbsoluteUrl: string,
-  baseUrl: string,
-): string | undefined {
+export function toAbsoluteUrl(relativeOrAbsoluteUrl: string, baseUrl: string): string | undefined {
   try {
     return new URL(relativeOrAbsoluteUrl, baseUrl).toString();
   } catch {
@@ -52,9 +45,7 @@ export function toAbsoluteUrl(
   }
 }
 
-export function imageSourceToLabel(
-  source: string | undefined,
-): string | undefined {
+export function imageSourceToLabel(source: string | undefined): string | undefined {
   if (!source) {
     return undefined;
   }
@@ -63,9 +54,5 @@ export function imageSourceToLabel(
   const filename = path.basename(decoded).replace(path.extname(decoded), "");
   const normalized = filename.toLowerCase();
 
-  return (
-    MAKER_LABELS.get(normalized) ??
-    MAKER_LABELS.get(normalized.replace(/[_-]+/g, " ")) ??
-    filename
-  );
+  return MAKER_LABELS.get(normalized) ?? MAKER_LABELS.get(normalized.replace(/[_-]+/g, " ")) ?? filename;
 }

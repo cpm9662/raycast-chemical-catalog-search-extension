@@ -7,28 +7,19 @@ import { getErrorMessage } from "../utils/errors";
 import { detectChemicalQuery } from "./detect-query";
 import { rankChemicalResults } from "./rank-results";
 
-const providerSearchers: Record<
-  VendorName,
-  (query: ChemicalSearchQuery) => Promise<ProviderSearchResult>
-> = {
+const providerSearchers: Record<VendorName, (query: ChemicalSearchQuery) => Promise<ProviderSearchResult>> = {
   Daejung: searchDaejung,
   Samchun: searchSamchun,
   "Sigma-Aldrich": searchSigmaAldrich,
 };
 
-export const ALL_VENDORS: VendorName[] = [
-  "Daejung",
-  "Samchun",
-  "Sigma-Aldrich",
-];
+export const ALL_VENDORS: VendorName[] = ["Daejung", "Samchun", "Sigma-Aldrich"];
 
 async function runProviderSearches(
   query: ChemicalSearchQuery,
   vendors: readonly VendorName[],
 ): Promise<ProviderSearchResult[]> {
-  const settled = await Promise.allSettled(
-    vendors.map((vendor) => providerSearchers[vendor](query)),
-  );
+  const settled = await Promise.allSettled(vendors.map((vendor) => providerSearchers[vendor](query)));
 
   return settled.map((result, index) => {
     const vendor = vendors[index];
@@ -56,9 +47,7 @@ export async function searchChemicalProviders(
   return runProviderSearches(query, vendors);
 }
 
-export async function searchAllChemicals(
-  rawQuery: string,
-): Promise<SearchAllResult> {
+export async function searchAllChemicals(rawQuery: string): Promise<SearchAllResult> {
   const query = detectChemicalQuery(rawQuery);
   const providers = await runProviderSearches(query, ALL_VENDORS);
 

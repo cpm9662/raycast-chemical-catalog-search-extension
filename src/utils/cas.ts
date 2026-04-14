@@ -2,9 +2,7 @@ import { compactWhitespace } from "./text";
 
 const CAS_PATTERN = /\b\d{2,7}-\d{2}-\d\b/;
 
-export function sanitizeCasNumber(
-  rawCas: string | undefined,
-): string | undefined {
+export function sanitizeCasNumber(rawCas: string | undefined): string | undefined {
   if (!rawCas) {
     return undefined;
   }

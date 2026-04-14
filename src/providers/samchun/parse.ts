@@ -4,11 +4,7 @@ import type { ChemicalResult } from "../../types/chemical";
 import { sanitizeCasNumber } from "../../utils/cas";
 import { parsePriceText } from "../../utils/price";
 import { parseStockState } from "../../utils/stock";
-import {
-  compactWhitespace,
-  toAbsoluteUrl,
-  toOptionalText,
-} from "../../utils/text";
+import { compactWhitespace, toAbsoluteUrl, toOptionalText } from "../../utils/text";
 import { SAMCHUN_BASE_URL, buildSamchunSearchUrl } from "./constants";
 import type { SamchunParseContext } from "./types";
 
@@ -22,17 +18,12 @@ const SAMCHUN_MAKER_LABELS = new Map<string, string>([
   ["ACR", "Acros Organics"],
 ]);
 
-function parseSamchunManufacturer(
-  rawValue: string | undefined,
-): string | undefined {
+function parseSamchunManufacturer(rawValue: string | undefined): string | undefined {
   const value = toOptionalText(rawValue);
   return value ? (SAMCHUN_MAKER_LABELS.get(value) ?? value) : undefined;
 }
 
-export function parseSamchunSearchResults(
-  html: string,
-  context: SamchunParseContext,
-): ChemicalResult[] {
+export function parseSamchunSearchResults(html: string, context: SamchunParseContext): ChemicalResult[] {
   const $ = cheerio.load(html);
 
   return $("table.listTable tr")

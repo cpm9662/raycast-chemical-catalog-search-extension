@@ -1,31 +1,24 @@
-import {
-  Action,
-  ActionPanel,
-  Keyboard,
-  List,
-  getPreferenceValues,
-} from "@raycast/api";
+import { Action, ActionPanel, Keyboard, List } from "@raycast/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SAMCHUN_SEARCH_ENDPOINT_URL } from "../providers/samchun/constants";
 import type { ChemicalResult, VendorName } from "../types/chemical";
 import type { ProviderSearchResult } from "../types/provider";
 import { formatStockLabel } from "../utils/stock";
 
-type CommandPreferences = {
-  titleMaxLength?: string;
-  showGrade?: boolean;
-  showCatalogNumber?: boolean;
-};
+export type ChemicalSearchRunner = (rawQuery: string) => Promise<ProviderSearchResult[]>;
 
-export type ChemicalSearchRunner = (
-  rawQuery: string,
-) => Promise<ProviderSearchResult[]>;
+export type ChemicalSearchCommandPreferences = {
+  titleMaxLength: string;
+  showGrade: boolean;
+  showCatalogNumber: boolean;
+};
 
 type ChemicalSearchCommandProps = {
   emptyTitle: string;
   emptyDescription: string;
   noResultsTitle?: string;
   noResultsDescription?: string;
+  preferences: ChemicalSearchCommandPreferences;
   search: ChemicalSearchRunner;
   searchBarPlaceholder?: string;
   vendors: readonly VendorName[];
@@ -49,15 +42,10 @@ function truncateTitle(value: string, maxLength: number): string {
 }
 
 function buildSubtitle(item: ChemicalResult, showGrade: boolean): string {
-  return [item.packSize, item.priceText, showGrade ? item.grade : undefined]
-    .filter(isNonEmpty)
-    .join(" · ");
+  return [item.packSize, item.priceText, showGrade ? item.grade : undefined].filter(isNonEmpty).join(" · ");
 }
 
-function buildAccessories(
-  item: ChemicalResult,
-  showCatalogNumber: boolean,
-): List.Item.Accessory[] {
+function buildAccessories(item: ChemicalResult, showCatalogNumber: boolean): List.Item.Accessory[] {
   const accessories: List.Item.Accessory[] = [];
 
   if (item.casNumber) {
@@ -92,9 +80,10 @@ function ResultItem({
   titleMaxLength: number;
 }) {
   const copyPrimaryCode = item.productCode ?? item.catalogNumber;
-  const copyPrimaryCodeTitle = item.productCode
-    ? "Copy Product Code"
-    : "Copy Catalog Number";
+  const copyPrimaryCodeTitle = item.productCode ? "Copy Product Code" : "Copy Catalog Number";
+  const isSamchun = item.vendor === "Samchun";
+  const primaryActionTitle = isSamchun ? "Open Samchun Main Search Page" : "Open Product Page";
+  const primaryActionUrl = isSamchun ? SAMCHUN_SEARCH_ENDPOINT_URL : (item.productUrl ?? item.searchUrl);
 
   return (
     <List.Item
@@ -102,31 +91,11 @@ function ResultItem({
       title={truncateTitle(item.productName, titleMaxLength)}
       subtitle={buildSubtitle(item, showGrade)}
       accessories={buildAccessories(item, showCatalogNumber)}
-      keywords={[
-        item.casNumber,
-        item.productCode,
-        item.catalogNumber,
-        item.manufacturer,
-      ].filter(isNonEmpty)}
+      keywords={[item.casNumber, item.productCode, item.catalogNumber, item.manufacturer].filter(isNonEmpty)}
       actions={
         <ActionPanel>
-          {item.vendor === "Samchun" && item.productCode ? (
-            <Action.OpenInBrowser
-              title="Open Samchun Search Page"
-              url={SAMCHUN_SEARCH_ENDPOINT_URL}
-            />
-          ) : (
-            <Action.OpenInBrowser
-              title="Open Product Page"
-              url={item.productUrl ?? item.searchUrl}
-            />
-          )}
-          {item.vendor !== "Samchun" ? (
-            <Action.OpenInBrowser
-              title="Open Search Result"
-              url={item.searchUrl}
-            />
-          ) : null}
+          <Action.OpenInBrowser title={primaryActionTitle} url={primaryActionUrl} />
+          {!isSamchun ? <Action.OpenInBrowser title="Open Search Result" url={item.searchUrl} /> : null}
           {copyPrimaryCode ? (
             <Action.CopyToClipboard
               title={copyPrimaryCodeTitle}
@@ -175,10 +144,7 @@ function ProviderSection({
   if (provider.items.length === 0 && !isLoading) {
     return (
       <List.Section title={provider.vendor}>
-        <List.Item
-          title="No matches"
-          subtitle={`No ${provider.vendor} results for this query`}
-        />
+        <List.Item title="No matches" subtitle={`No ${provider.vendor} results for this query`} />
       </List.Section>
     );
   }
@@ -242,20 +208,14 @@ export function ChemicalSearchCommand({
   emptyDescription,
   noResultsTitle = "No results",
   noResultsDescription = "Try a different spelling, synonym, or CAS number.",
+  preferences,
   search,
   searchBarPlaceholder = "Search by chemical name or CAS number",
   vendors,
 }: ChemicalSearchCommandProps) {
-  const preferences = getPreferenceValues<CommandPreferences>();
   const [searchText, setSearchText] = useState("");
-  const { providers: resultProviders, isLoading } = useChemicalSearch(
-    searchText,
-    search,
-  );
-  const titleMaxLength = useMemo(
-    () => parseTitleMaxLength(preferences.titleMaxLength),
-    [preferences.titleMaxLength],
-  );
+  const { providers: resultProviders, isLoading } = useChemicalSearch(searchText, search);
+  const titleMaxLength = useMemo(() => parseTitleMaxLength(preferences.titleMaxLength), [preferences.titleMaxLength]);
   const showGrade = preferences.showGrade ?? true;
   const showCatalogNumber = preferences.showCatalogNumber ?? true;
 
@@ -276,24 +236,31 @@ export function ChemicalSearchCommand({
   const hasQuery = searchText.trim().length > 0;
   const hasAnyItems = providers.some((provider) => provider.items.length > 0);
   const hasAnyErrors = providers.some((provider) => provider.error);
+  const shouldShowInitialEmptyView = !hasQuery;
+  const shouldShowNoResultsEmptyView = hasQuery && !isLoading && !hasAnyItems && !hasAnyErrors;
+  const visibleProviders = useMemo(() => {
+    if (!hasQuery) {
+      return [];
+    }
+
+    return providers.filter((provider) => {
+      if (provider.error || provider.items.length > 0) {
+        return true;
+      }
+
+      return !isLoading && !shouldShowNoResultsEmptyView;
+    });
+  }, [hasQuery, isLoading, providers, shouldShowNoResultsEmptyView]);
 
   return (
-    <List
-      isLoading={isLoading}
-      onSearchTextChange={setSearchText}
-      searchBarPlaceholder={searchBarPlaceholder}
-      throttle
-    >
-      {!hasQuery ? (
+    <List isLoading={isLoading} onSearchTextChange={setSearchText} searchBarPlaceholder={searchBarPlaceholder} throttle>
+      {shouldShowInitialEmptyView ? (
         <List.EmptyView title={emptyTitle} description={emptyDescription} />
-      ) : !isLoading && !hasAnyItems && !hasAnyErrors ? (
-        <List.EmptyView
-          title={noResultsTitle}
-          description={noResultsDescription}
-        />
+      ) : shouldShowNoResultsEmptyView ? (
+        <List.EmptyView title={noResultsTitle} description={noResultsDescription} />
       ) : null}
 
-      {providers.map((provider) => (
+      {visibleProviders.map((provider) => (
         <ProviderSection
           key={provider.vendor}
           provider={provider}

@@ -4,9 +4,7 @@ import { fetchText } from "../../utils/http";
 import { buildSigmaSearchUrl } from "./constants";
 import { parseSigmaProductPage, parseSigmaSearchResults } from "./parse";
 
-export async function searchSigmaAldrich(
-  query: ChemicalSearchQuery,
-): Promise<ProviderSearchResult> {
+export async function searchSigmaAldrich(query: ChemicalSearchQuery): Promise<ProviderSearchResult> {
   const searchUrl = buildSigmaSearchUrl(query);
   const searchHtml = await fetchText(searchUrl, {
     headers: {
@@ -31,8 +29,6 @@ export async function searchSigmaAldrich(
 
   return {
     vendor: "Sigma-Aldrich",
-    items: parentPages.flatMap((result) =>
-      result.status === "fulfilled" ? result.value : [],
-    ),
+    items: parentPages.flatMap((result) => (result.status === "fulfilled" ? result.value : [])),
   };
 }

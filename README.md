@@ -21,7 +21,8 @@ No additional setup is required. Install the extension and start searching by ch
 ## Notes
 
 - Search results depend on the availability and structure of each supplier website.
-- Samchun links open the supplier search page because direct product detail links are not consistently exposed in search results.
+- Samchun does not expose a reliable per-product detail page from search results, so pressing Enter opens the Samchun main search page instead of an item detail page.
+- Samchun product codes are still shown in the list and can be copied from the action panel for manual lookup on the supplier site.
 - Sigma-Aldrich results are grouped by product number and show normalized shipping availability such as `Today` or `YYYY-MM-dd`.
 - Prices, stock labels, and pack sizes come from the supplier pages and may change without notice.
 

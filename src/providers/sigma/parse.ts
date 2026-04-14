@@ -37,10 +37,7 @@ function normalizeSigmaSku(value: string | undefined): string | undefined {
   return cleaned && /\d/.test(cleaned) ? cleaned : undefined;
 }
 
-function isSigmaSkuCandidate(
-  value: string | undefined,
-  parentPrefix?: string,
-): value is string {
+function isSigmaSkuCandidate(value: string | undefined, parentPrefix?: string): value is string {
   const text = toOptionalText(value);
   if (!text || !/^[A-Za-z0-9.-]+$/.test(text) || !/\d/.test(text)) {
     return false;
@@ -74,9 +71,7 @@ function formatIsoDate(year: string, month: string, day: string): string {
 }
 
 function parseEnglishDate(value: string): string | undefined {
-  const match = value.match(
-    /(?:estimated|expected)\s+to\s+ship(?:\s+on)?\s+([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/i,
-  );
+  const match = value.match(/(?:estimated|expected)\s+to\s+ship(?:\s+on)?\s+([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/i);
   if (!match) {
     return undefined;
   }
@@ -104,31 +99,19 @@ function parseEnglishDate(value: string): string | undefined {
   return formatIsoDate(match[3], month, match[2]);
 }
 
-function parseSigmaStock(
-  availabilityText: string | undefined,
-): ParsedSigmaStock {
+function parseSigmaStock(availabilityText: string | undefined): ParsedSigmaStock {
   const text = toOptionalText(availabilityText);
   if (!text) {
     return { stockStatus: "unknown", sortOrder: 99 };
   }
 
-  if (
-    /today|ships?\s+today|오늘 배송(?:\s|$)|오늘 배송 가능|오늘 배송 예정/i.test(
-      text,
-    )
-  ) {
+  if (/today|ships?\s+today|오늘 배송(?:\s|$)|오늘 배송 가능|오늘 배송 예정/i.test(text)) {
     return { stockStatus: "in_stock", stockText: "Today", sortOrder: 0 };
   }
 
-  const koreanDate = text.match(
-    /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:에)?\s*배송/,
-  );
+  const koreanDate = text.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:에)?\s*배송/);
   if (koreanDate) {
-    const dateValue = formatIsoDate(
-      koreanDate[1],
-      koreanDate[2],
-      koreanDate[3],
-    );
+    const dateValue = formatIsoDate(koreanDate[1], koreanDate[2], koreanDate[3]);
     return {
       stockStatus: "in_stock",
       stockText: dateValue,
@@ -162,10 +145,7 @@ function parseSigmaStock(
   return { stockStatus: "unknown", stockText: text, sortOrder: 99 };
 }
 
-function compareParsedSigmaStock(
-  left: ParsedSigmaStock,
-  right: ParsedSigmaStock,
-): number {
+function compareParsedSigmaStock(left: ParsedSigmaStock, right: ParsedSigmaStock): number {
   if (left.sortOrder !== right.sortOrder) {
     return left.sortOrder - right.sortOrder;
   }
@@ -185,9 +165,7 @@ function compareParsedSigmaStock(
   return 0;
 }
 
-function pickBestSigmaStock(
-  availabilityTexts: Array<string | undefined>,
-): ParsedSigmaStock {
+function pickBestSigmaStock(availabilityTexts: Array<string | undefined>): ParsedSigmaStock {
   const parsed = availabilityTexts
     .map((text) => parseSigmaStock(text))
     .filter(
@@ -203,15 +181,10 @@ function pickBestSigmaStock(
     return parseSigmaStock(undefined);
   }
 
-  return parsed.reduce((best, current) =>
-    compareParsedSigmaStock(current, best) < 0 ? current : best,
-  );
+  return parsed.reduce((best, current) => (compareParsedSigmaStock(current, best) < 0 ? current : best));
 }
 
-function parseAboutValue(
-  $: cheerio.CheerioAPI,
-  label: string,
-): string | undefined {
+function parseAboutValue($: cheerio.CheerioAPI, label: string): string | undefined {
   const labelElement = $("h3, h4, dt, th")
     .toArray()
     .find((element) => compactWhitespace($(element).text()) === label);
@@ -248,13 +221,9 @@ function getBodyLines($: cheerio.CheerioAPI): string[] {
 }
 
 function parseCasFromLines(lines: string[]): string | undefined {
-  const labelIndex = lines.findIndex((line) =>
-    /^(CAS Number|CAS No\.?|CAS 번호):?$/i.test(line),
-  );
+  const labelIndex = lines.findIndex((line) => /^(CAS Number|CAS No\.?|CAS 번호):?$/i.test(line));
   if (labelIndex >= 0) {
-    const nextValue = lines
-      .slice(labelIndex + 1)
-      .find((line) => /\d{2,7}-\d{2}-\d/.test(line));
+    const nextValue = lines.slice(labelIndex + 1).find((line) => /\d{2,7}-\d{2}-\d/.test(line));
     if (nextValue) {
       return nextValue.match(/\d{2,7}-\d{2}-\d/)?.[0];
     }
@@ -263,21 +232,15 @@ function parseCasFromLines(lines: string[]): string | undefined {
   return lines.join(" ").match(/\b\d{2,7}-\d{2}-\d\b/)?.[0];
 }
 
-function buildVariantsFromSkuSections(
-  lines: string[],
-  parentPrefix?: string,
-): SigmaVariant[] {
+function buildVariantsFromSkuSections(lines: string[], parentPrefix?: string): SigmaVariant[] {
   const skuIndices = lines
-    .map((line, index) =>
-      isSigmaSkuCandidate(line, parentPrefix) ? index : -1,
-    )
+    .map((line, index) => (isSigmaSkuCandidate(line, parentPrefix) ? index : -1))
     .filter((index) => index >= 0);
 
   return skuIndices
     .map((startIndex, itemIndex) => {
       const sku = lines[startIndex];
-      const endIndex =
-        skuIndices[itemIndex + 1] ?? Math.min(lines.length, startIndex + 25);
+      const endIndex = skuIndices[itemIndex + 1] ?? Math.min(lines.length, startIndex + 25);
       const sectionLines = lines.slice(startIndex + 1, endIndex);
 
       return {
@@ -288,10 +251,7 @@ function buildVariantsFromSkuSections(
     .filter((item) => Boolean(item.availability));
 }
 
-function buildVariantsFromAllLines(
-  lines: string[],
-  parentPrefix?: string,
-): SigmaVariant[] {
+function buildVariantsFromAllLines(lines: string[], parentPrefix?: string): SigmaVariant[] {
   const seen = new Set<string>();
   const variants: SigmaVariant[] = [];
 
@@ -315,10 +275,7 @@ function buildVariantsFromAllLines(
   return variants;
 }
 
-function mergeVariants(
-  primary: SigmaVariant[],
-  fallback: SigmaVariant[],
-): SigmaVariant[] {
+function mergeVariants(primary: SigmaVariant[], fallback: SigmaVariant[]): SigmaVariant[] {
   const merged = new Map<string, SigmaVariant>();
 
   for (const item of [...primary, ...fallback]) {
@@ -353,13 +310,8 @@ export function parseSigmaSearchResults(html: string): SigmaParentProduct[] {
         return items;
       }
 
-      const absoluteUrl = new URL(
-        href,
-        "https://www.sigmaaldrich.com",
-      ).toString();
-      const productNumberMatch = absoluteUrl.match(
-        /\/product\/[^/]+\/([^/?#]+)/i,
-      );
+      const absoluteUrl = new URL(href, "https://www.sigmaaldrich.com").toString();
+      const productNumberMatch = absoluteUrl.match(/\/product\/[^/]+\/([^/?#]+)/i);
 
       items.push({
         url: absoluteUrl,
@@ -372,16 +324,11 @@ export function parseSigmaSearchResults(html: string): SigmaParentProduct[] {
   return uniqueByUrl(candidates).slice(0, 8);
 }
 
-export function parseSigmaProductPage(
-  html: string,
-  productUrl: string,
-  searchUrl: string,
-): ChemicalResult[] {
+export function parseSigmaProductPage(html: string, productUrl: string, searchUrl: string): ChemicalResult[] {
   const $ = cheerio.load(html);
   const lines = getBodyLines($);
   const bodyText = compactWhitespace(lines.join(" "));
-  const productName =
-    toOptionalText($("h1").first().text()) ?? toOptionalText($("title").text());
+  const productName = toOptionalText($("h1").first().text()) ?? toOptionalText($("title").text());
 
   if (!productName) {
     return [];
@@ -389,11 +336,7 @@ export function parseSigmaProductPage(
 
   const grade = toOptionalText($("h2").first().text());
   const manufacturer =
-    toOptionalText(
-      $("img[alt*='Sigma-Aldrich'], img[alt*='MilliporeSigma']")
-        .first()
-        .attr("alt"),
-    )
+    toOptionalText($("img[alt*='Sigma-Aldrich'], img[alt*='MilliporeSigma']").first().attr("alt"))
       ?.replace("Image:", "")
       .trim() ?? "Sigma-Aldrich";
 
@@ -411,10 +354,7 @@ export function parseSigmaProductPage(
   const allLineVariants = buildVariantsFromAllLines(lines, parentPrefix);
   const variants = mergeVariants(sectionVariants, allLineVariants);
   const pageAvailabilityTexts = lines.filter(isAvailabilityText);
-  const stock = pickBestSigmaStock([
-    ...variants.map((variant) => variant.availability),
-    ...pageAvailabilityTexts,
-  ]);
+  const stock = pickBestSigmaStock([...variants.map((variant) => variant.availability), ...pageAvailabilityTexts]);
   const representativeCode = parentNumber ?? variants[0]?.sku;
 
   return [
